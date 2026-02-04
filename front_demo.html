@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login / Signup</title>
+  <style>
+    :root{--bg:#f3f6fb;--card:#fff;--accent:#3b82f6;--ok:#059669;--err:#dc2626}
+    *{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{margin:0;background:linear-gradient(180deg,#eef4ff 0%,var(--bg) 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{width:100%;max-width:420px;background:var(--card);border-radius:12px;box-shadow:0 8px 30px rgba(20,30,60,.08);padding:20px}
+    .tabs{display:flex;margin-bottom:16px}
+    .tab{flex:1;padding:10px 12px;text-align:center;border-radius:8px;cursor:pointer;color:#334155;font-weight:600}
+    .tab.active{background:linear-gradient(90deg,var(--accent),#1e40af);color:#fff}
+    form{display:none}
+    form.active{display:block}
+    label{display:block;font-size:13px;color:#334155;margin-top:10px}
+    input{width:100%;padding:10px 12px;margin-top:6px;border:1px solid #e6eef8;border-radius:8px;font-size:14px}
+    button{width:100%;margin-top:16px;padding:10px 12px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+    .msg{margin-top:12px;height:20px;font-size:14px}
+    .hint{font-size:12px;color:#64748b;margin-top:8px}
+    footer{margin-top:14px;font-size:12px;color:#94a3b8;text-align:center}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="tabs">
+      <div id="tab-login" class="tab active">Login</div>
+      <div id="tab-signup" class="tab">Sign up</div>
+    </div>
+
+    <form id="login-form" class="active">
+      <label for="login-username">Username</label>
+      <input id="login-username" name="username" type="text" placeholder="your username" required />
+
+      <label for="login-phone">Phone number</label>
+      <input id="login-phone" name="phone" type="tel" placeholder="+1234567890" required />
+
+      <button type="submit">Log in</button>
+      <div id="login-msg" class="msg"></div>
+    </form>
+
+    <form id="signup-form">
+      <label for="signup-username">Choose a username</label>
+      <input id="signup-username" name="username" type="text" placeholder="pick a username" required />
+
+      <label for="signup-phone">Phone number</label>
+      <input id="signup-phone" name="phone" type="tel" placeholder="+1234567890" required />
+
+      <button type="submit">Create account</button>
+      <div id="signup-msg" class="msg"></div>
+      <div class="hint">This demo stores users in your browser (localStorage). No backend required.</div>
+    </form>
+
+    <footer>Open-source demo • Edit as needed</footer>
+  </div>
+
+  <script>
+    (function(){
+      const $ = id => document.getElementById(id);
+      const tabLogin = $('tab-login'), tabSignup = $('tab-signup');
+      const loginForm = $('login-form'), signupForm = $('signup-form');
+      const loginMsg = $('login-msg'), signupMsg = $('signup-msg');
+
+      function showTab(t){
+        if(t==='login'){
+          tabLogin.classList.add('active'); tabSignup.classList.remove('active');
+          loginForm.classList.add('active'); signupForm.classList.remove('active');
+        } else {
+          tabSignup.classList.add('active'); tabLogin.classList.remove('active');
+          signupForm.classList.add('active'); loginForm.classList.remove('active');
+        }
+        clearMsgs();
+      }
+
+      function clearMsgs(){ loginMsg.textContent=''; signupMsg.textContent=''; }
+
+      function validPhone(v){
+        return /^\+?\d{7,15}$/.test(v.trim());
+      }
+
+      function loadUsers(){
+        try{ return JSON.parse(localStorage.getItem('demo_users')||'[]'); }catch(e){ return []; }
+      }
+      function saveUsers(u){ localStorage.setItem('demo_users', JSON.stringify(u)); }
+
+      tabLogin.addEventListener('click', ()=> showTab('login'));
+      tabSignup.addEventListener('click', ()=> showTab('signup'));
+
+      signupForm.addEventListener('submit', e=>{
+        e.preventDefault();
+        const username = $('signup-username').value.trim();
+        const phone = $('signup-phone').value.trim();
+        if(!username){ signupMsg.style.color='var(--err)'; signupMsg.textContent='Username is required'; return; }
+        if(!validPhone(phone){ signupMsg.style.color='var(--err)'; signupMsg.textContent='Enter a valid phone (digits, optional +)'; return; }
+
+        const users = loadUsers();
+        if(users.some(u => u.username.toLowerCase() === username.toLowerCase())){
+          signupMsg.style.color='var(--err)'; signupMsg.textContent='Username already taken'; return;
+        }
+
+        users.push({ username, phone });
+        saveUsers(users);
+        signupMsg.style.color='var(--ok)'; signupMsg.textContent='Account created — you can log in now';
+        signupForm.reset();
+        setTimeout(()=> showTab('login'), 800);
+      });
+
+      loginForm.addEventListener('submit', e=>{
+        e.preventDefault();
+        const username = $('login-username').value.trim();
+        const phone = $('login-phone').value.trim();
+        if(!username){ loginMsg.style.color='var(--err)'; loginMsg.textContent='Username is required'; return; }
+        if(!validPhone(phone)){ loginMsg.style.color='var(--err)'; loginMsg.textContent='Enter a valid phone (digits, optional +)'; return; }
+
+        const users = loadUsers();
+        const found = users.find(u => u.username.toLowerCase()===username.toLowerCase() && u.phone===phone);
+        if(found){
+          loginMsg.style.color='var(--ok)'; loginMsg.textContent='Login successful — welcome '+found.username+'!';
+        } else {
+          loginMsg.style.color='var(--err)'; loginMsg.textContent='No matching account. Please sign up first.';
+        }
+      });
+
+      // initial
+      showTab('login');
+    })();
+  </script>
+</body>
+</html>
